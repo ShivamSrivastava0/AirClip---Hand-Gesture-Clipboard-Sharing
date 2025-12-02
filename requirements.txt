@@ -1,0 +1,11 @@
+opencv-python
+mediapipe
+pyperclip
+Pillow
+numpy
+flask
+flask-socketio
+eventlet
+pyinstaller         # optional: for packaging
+pywin32             # optional (Windows image clipboard)
+pyobjc-framework-AppKit  # optional (mac image clipboard)
