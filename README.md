@@ -46,6 +46,7 @@ python sender_receiver.py sender
 ### Gestures
 - **Copy Gesture**: Send clipboard text or camera frame
 - **Paste Gesture**: Accept buffered incoming content
+- File Transfer
 
 ## Project Structure
 
