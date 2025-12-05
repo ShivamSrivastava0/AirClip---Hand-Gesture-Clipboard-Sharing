@@ -183,3 +183,12 @@ def main(role, target_ip=None, web_port=5002):
         cap.release()
         cv2.destroyAllWindows()
         print("[airclip] shutting down.")
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="AirClip: Hand Gesture Clipboard Sharing")
+    parser.add_argument("role", choices=["sender", "receiver"], help="Run as sender or receiver")
+    parser.add_argument("--target", type=str, default=None, help="Target receiver IP (sender only)")
+    parser.add_argument("--web-port", type=int, default=5002, help="Web UI port (receiver only)")
+    args = parser.parse_args()
+    
+    main(args.role, target_ip=args.target, web_port=args.web_port)
