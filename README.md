@@ -1,24 +1,23 @@
 # AirClip - Hand Gesture Clipboard Sharing
 
-Control your clipboard across devices using hand gestures. Send and receive text/images via gesture detection and network discovery.
+Control your clipboard across devices using hand gestures. Send and receive text and images via gesture detection and network discovery.
 
-## Features
+## 🎯 Features
 
-- **Hand Gesture Detection**: Recognizes copy/paste gestures via webcam
-- **Network Discovery**: Automatically finds receivers on LAN
+- **Hand Gesture Detection**: Recognizes copy/paste gestures via webcam using MediaPipe
+- **Network Discovery**: Automatically finds receivers on LAN via UDP broadcast
 - **Cross-Device Sharing**: Send text & images between devices
-- **Web UI**: Optional Flask-based web interface for receivers
 - **Clipboard Integration**: Automatic clipboard read/write
-- **Image Support**: Capture and share camera frames or clipboard images
+- **Single File**: Everything consolidated in one `main.py` file
+- **No Dependencies on UI Frameworks**: Uses OpenCV for display only
 
-## Installation
+## 📋 Requirements
 
-### Requirements
 - Python 3.8+
 - Webcam
-- LAN connection for network sharing
+- Local Network (for multi-device testing)
 
-### Setup
+## 🚀 Installation
 
 ```bash
 git clone https://github.com/ShivamSrivastava0/AirClip.git
@@ -26,166 +25,220 @@ cd AirClip
 pip install -r requirements.txt
 ```
 
-## Usage
+## 💻 Usage
 
-### Start as Receiver (listening for incoming data)
+### Start Receiver (Device 1)
 ```bash
-python sender_receiver.py receiver
+python main.py receiver
 ```
-- Listens on TCP port 5001
-- Web UI available at http://localhost:5002
-- Responds to sender discovery requests
 
-### Start as Sender (discovering & sending to receivers)
+**What happens:**
+- ✅ Starts TCP server on port 5001
+- ✅ Listens for discovery requests on UDP port 37020
+- ✅ Opens camera feed window
+- ✅ Ready to receive and paste content
+
+### Start Sender (Device 2 or same device in another terminal)
 ```bash
-python sender_receiver.py sender
+python main.py sender
 ```
-- Auto-discovers receivers on LAN
-- Or specify target: `python sender_receiver.py sender --target 192.168.1.100`
 
-### Gestures
-- **Copy Gesture**: Send clipboard text or camera frame
-- **Paste Gesture**: Accept buffered incoming content
+**What happens:**
+- ✅ Auto-discovers receiver on network
+- ✅ Opens camera feed window
+- ✅ Ready to capture and send content
 
-## Project Structure
+**Or specify target receiver:**
+```bash
+python main.py sender --target 192.168.1.100
+```
+
+## 🤚 Hand Gestures
+
+### Copy Gesture (Sender)
+- **Hand Shape:** Closed fist (0 fingers)
+- **Action:** Sends clipboard text OR current camera frame
+- **Debounce:** 2 second cooldown between actions
+
+### Paste Gesture (Receiver)
+- **Hand Shape:** Open palm (5 fingers visible)
+- **Action:** Pastes buffered content to clipboard
+- **Saves:** Text to `received/text/*.txt`, Images to `received/images/*.jpg`
+- **Debounce:** 2 second cooldown between actions
+
+## 📊 Project Structure
 
 ```
 AirClip/
-├── sender_receiver.py       # Main entry point
-├── requirements.txt         # Dependencies
-├── gestures/
-│   ├── hand_tracking.py     # MediaPipe hand detection
-│   └── gesture_utils.py     # Gesture classification (copy/paste)
-├── network/
-│   ├── server.py            # TCP server for receiving payloads
-│   ├── client.py            # TCP client & UDP discovery
-│   └── __init__.py
-├── utils/
-│   ├── clipboard.py         # Cross-platform clipboard operations
-│   ├── image_utils.py       # Base64 encoding/decoding
-│   └── __init__.py
-├── ui/
-│   ├── templates/
-│   │   └── receiver.html    # Web UI HTML
-│   └── static/
-│       ├── styles.css       # Web UI styles
-│       └── script.js        # Web UI client logic
-├── web_app.py               # Flask app for web UI
-└── README.md
+├── main.py              # Single consolidated file with all features
+├── requirements.txt     # Python dependencies
+├── README.md           # This file
+├── received/           # Storage for received content
+│   ├── text/          # Received text files
+│   └── images/        # Received image files
+└── .git/              # Git repository
 ```
 
-## Configuration
+## 🔧 How It Works
 
-### Ports
-- **TCP_PORT = 5001**: Data transfer
-- **UDP_DISCOVERY_PORT = 37020**: LAN discovery
-- **WEB_PORT = 5002**: Web UI (receivers only)
+### Single Device Testing (2 Terminals)
+1. **Terminal 1:** `python main.py receiver`
+2. **Terminal 2:** `python main.py sender`
+3. Make copy gesture in Sender window → text/image sends
+4. Check Receiver console: `[receiver] Got text from ...`
+5. Make paste gesture in Receiver window → content pasted to clipboard
 
-### Network
-- Uses UDP broadcast for automatic device discovery
-- TCP for secure payload transfer
-- Supports local network communication
+### Multi-Device Testing
+1. Device A: `python main.py receiver`
+2. Device B: `python main.py sender` (auto-discovers Device A)
+3. Make gestures to transfer content
 
-## Dependencies
+## 📶 Network Ports
 
-- `opencv-python`: Webcam & image processing
-- `mediapipe`: Hand gesture detection
-- `pyperclip`: Clipboard integration
-- `flask`: Web UI backend
-- `python-socketio`: Real-time web UI updates
-- `pillow`: Image manipulation
-- `readability-lxml`: Content extraction (optional)
+| Port | Protocol | Purpose |
+|------|----------|---------|
+| 5001 | TCP | Data transfer (payload) |
+| 37020 | UDP | Device discovery broadcast |
 
-## How It Works
+## 🎮 Keyboard Controls
 
-1. **Receiver Mode**: Device starts TCP server, broadcasts its presence via UDP
-2. **Sender Mode**: Discovers receivers on LAN via UDP broadcast
-3. **Gesture Detection**: MediaPipe tracks hand landmarks in real-time
-4. **Copy Gesture**: Sends clipboard text or camera frame to discovered receiver
-5. **Paste Gesture**: Accepts buffered incoming content to local clipboard
-6. **Web UI**: Real-time updates and payload history (receiver only)
+- **Q key** → Quit application
+- **ESC key** → Quit application
+- Close window → Stops app
 
-## Troubleshooting
+## 📝 Console Output
 
-### "No module named 'cv2'"
-```bash
-pip install opencv-python
+### Receiver
+```
+[airclip] Starting as RECEIVER
+[receiver] Server listening on port 5001
+[receiver] Discovery on UDP port 37020
+[receiver] Got text from 127.0.0.1
+[receiver] ✓ Pasted text to clipboard
 ```
 
-### Camera not opening
-- Check if another app is using the camera
-- Try a different USB port (if external camera)
-- Verify camera permissions
-
-### No receivers found
-- Ensure devices are on same LAN
-- Check firewall settings (ports 37020, 5001)
-- Verify network connectivity with: `ipconfig`
-
-### Clipboard operations failing
-- Install platform-specific dependencies:
-  - **Linux**: `sudo apt-get install xclip xsel`
-  - **macOS**: Should work out of the box
-  - **Windows**: Should work out of the box
-
-## Development
-
-### Run with debugging
-```bash
-python sender_receiver.py receiver --debug
+### Sender
+```
+[airclip] Starting as SENDER
+[sender] Discovering receivers...
+[sender] Found receiver at 127.0.0.1
+[sender] Sent text to 127.0.0.1
 ```
 
-### Testing components
-- Hand tracking: `python -m gestures.hand_tracking`
-- Network client: `python -m network.client`
+## 🐛 Troubleshooting
 
-## Windows Batch Files
+### Camera won't open
+```powershell
+# Check if camera is available
+python -c "import cv2; print(cv2.VideoCapture(0).isOpened())"
+```
+- Close other camera apps (Teams, Zoom, etc.)
+- Restart terminal
+- Try different camera: `VideoCapture(1)` or `VideoCapture(2)`
 
-- `run.bat`: Quick launcher
-- `run.sh`: Linux/macOS launcher
+### "No receivers found" (Sender)
+- Make sure Receiver is running
+- Both devices must be on same network
+- Try explicit target: `python main.py sender --target 127.0.0.1`
+- Check firewall (ports 5001, 37020)
 
-## API Reference
+### Hand not detected
+- Ensure good lighting
+- Keep hand fully visible in camera frame
+- Make deliberate, slow movements
+- Check MediaPipe is installed: `pip install mediapipe`
 
-### Main Entry Point
-```python
-python sender_receiver.py <role> [--target IP] [--web-port PORT]
+### Port already in use
+```powershell
+# Find process using port 5001
+netstat -ano | findstr :5001
+# Kill it
+taskkill /PID <PID> /F
 ```
 
-- `role`: "sender" or "receiver"
-- `--target`: IP address of receiver (sender only)
-- `--web-port`: Web UI port (receiver only, default 5002)
+### "Clipboard error"
+- On Linux: `sudo apt-get install xclip xsel`
+- On macOS: Should work out of box
+- On Windows: Should work out of box
+- Try copying text manually first
 
-## Future Enhancements
+## 🧪 Testing Checklist
 
+- [ ] Receiver starts without camera error
+- [ ] Sender discovers receiver automatically
+- [ ] Both windows show camera feed
+- [ ] Hand landmarks visible (green dots)
+- [ ] Copy gesture (fist) → `[sender] Sent text...`
+- [ ] Receiver shows buffered content message
+- [ ] Paste gesture (open hand) → `[receiver] ✓ Pasted...`
+- [ ] Text appears in clipboard (test with Ctrl+V)
+- [ ] Files saved in `received/` folder
+
+## 💡 Tips
+
+1. **Monitor Console:** Watch both terminals for debug messages
+2. **Good Lighting:** Hand detection works best with bright, even lighting
+3. **Clear Hand:** Keep hand fully in frame, not touching edges
+4. **Fast Gestures:** Make quick, deliberate movements
+5. **Test Clipboard:** Copy text manually before testing gestures
+
+## 🔐 Security Notes
+
+- No encryption (assumes trusted LAN)
+- No authentication
+- No rate limiting
+- For production use, add:
+  - TLS/SSL encryption
+  - API key authentication
+  - Rate limiting
+  - Input validation
+
+## 🚀 Future Enhancements
+
+- [ ] File transfer support
+- [ ] Custom gesture recording
 - [ ] Multiple receiver support
-- [ ] File transfer
-- [ ] Gesture customization
-- [ ] Mobile app (iOS/Android)
-- [ ] Database for history
 - [ ] Encrypted transfers
+- [ ] Mobile app
 - [ ] Voice commands
-- [ ] Gesture recording/replay
+- [ ] Gesture history
+- [ ] Web UI dashboard
 
-## License
+## 📦 Dependencies
 
-MIT License - feel free to use and modify
+- `opencv-python` - Camera & video processing
+- `mediapipe` - Hand gesture detection
+- `pyperclip` - Clipboard operations
+- `numpy` - Numeric operations
 
-## Contributing
+**All consolidated in single `main.py` file - no additional modules needed!**
 
-Contributions welcome! Please:
-1. Fork the repository
-2. Create a feature branch
-3. Commit changes
-4. Push to the branch
-5. Open a Pull Request
+## ✨ What Was Consolidated
 
-## Support
+✅ All hand tracking code (was in `gestures/`)  
+✅ All network code (was in `network/`)  
+✅ All clipboard utilities (was in `utils/`)  
+✅ Gesture classification logic  
+✅ Image encoding/decoding  
+✅ Server and client functionality  
 
-For issues or questions:
-- Check existing GitHub issues
-- Create a new issue with details and error messages
-- Include your OS, Python version, and network setup
+**Result:** Single 550-line Python file with all features!
 
-## Author
+## 📞 Support
 
-GitHub: [@ShivamSrivastava0](https://github.com/ShivamSrivastava0)
+- GitHub Issues: [Report a bug](https://github.com/ShivamSrivastava0/AirClip/issues)
+- Include OS, Python version, and error message
+- Check console output for detailed logs
+
+## 📄 License
+
+MIT License - Free to use and modify
+
+## 👤 Author
+
+**Shivam Srivastava**
+- GitHub: [@ShivamSrivastava0](https://github.com/ShivamSrivastava0)
+
+---
+
+**Happy gesturing! 🎉**

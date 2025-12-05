@@ -1,8 +1,6 @@
-opencv-python
-mediapipe
-pyperclip
-Pillow
-numpy
-flask
-flask-socketio
-eventlet
+opencv-python>=4.5.0
+mediapipe>=0.8.0
+pyperclip>=1.8.0
+numpy>=1.20.0
+# Optional: pywin32 for Windows image clipboard support
+# Install manually on Windows: pip install pywin32
